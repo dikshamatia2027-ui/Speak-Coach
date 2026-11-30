@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
-import { AI_LIMITS, takeAiQuota } from "./ai-quota.server";
+import { AI_LIMITS, FREE_AI_LIMITS, takeAiQuota, takePlanAiQuota } from "./ai-quota.server";
 
 function fakeAdmin(reply: { data: unknown; error: { message: string } | null }) {
   const rpc = vi.fn().mockResolvedValue(reply);
@@ -32,5 +32,29 @@ describe("takeAiQuota", () => {
     expect(await takeAiQuota(admin, user, "scenario")).toBe(false);
     // A different user on the same server is not affected.
     expect(await takeAiQuota(admin, `other-${Math.random()}`, "scenario")).toBe(true);
+  });
+});
+
+describe("takePlanAiQuota", () => {
+  it("enforces daily vocab limit for free users", async () => {
+    const rpc = vi
+      .fn()
+      .mockResolvedValueOnce({ data: true, error: null })
+      .mockResolvedValueOnce({ data: false, error: null });
+    const admin = { rpc } as unknown as SupabaseClient;
+
+    expect(await takePlanAiQuota(admin, "user-free", "free", "vocab")).toEqual({ ok: false, reason: "plan" });
+    expect(rpc).toHaveBeenNthCalledWith(2, "take_ai_quota", {
+      p_user_id: "user-free",
+      p_kind: FREE_AI_LIMITS.vocabDaily.kind,
+      p_limit: FREE_AI_LIMITS.vocabDaily.limit,
+      p_window_seconds: FREE_AI_LIMITS.vocabDaily.windowSeconds,
+    });
+  });
+
+  it("skips the free-tier cap for Pro users", async () => {
+    const { admin, rpc } = fakeAdmin({ data: true, error: null });
+    expect(await takePlanAiQuota(admin, "user-pro", "pro", "scenario")).toEqual({ ok: true });
+    expect(rpc).toHaveBeenCalledTimes(1);
   });
 });

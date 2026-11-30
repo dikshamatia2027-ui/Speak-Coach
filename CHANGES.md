@@ -30,6 +30,41 @@ Branch/PR: ... | Status: merged / open / pushed to main
 
 ## Log
 
+### 2026-11-29 — Product Hunt prep: vocab TTS fix, free-tier AI caps, landing & legal polish (Diksha, Antigravity)
+Branch/PR: `fix/first-time-practice-flow` | Status: open (uncommitted)
+- Fixed low/broken vocabulary pronunciation in `src/routes/vocabulary.tsx`: explicitly set `volume = 1`, `pitch = 1`, `rate = 0.95`, added English voice selection (`Google US English`, `Samantha`, `Microsoft Aria/Jenny`, etc. with `voiceschanged` refresh), added a 60ms delay after `cancel()` to avoid Chrome/Safari clipping, and added speaking state feedback on the button.
+- Added plan-aware free-tier AI limits (`takePlanAiQuota` in `src/lib/ai-quota.server.ts`): free users are now capped at 15 AI vocab sentence checks/day (`vocab:daily`) and 3 custom scenarios/week (`scenario:weekly`) using the existing `take_ai_quota` RPC, while Pro users keep only the hourly flood guards.
+- Replaced the `"Sarina"` fallback display name in `src/components/app-shell.tsx` with `"Speaker"`.
+- Product Hunt & legal polish: updated `src/routes/index.tsx` pricing copy to be global-friendly (`Simple pricing`, `~$3.50/mo USD` note), aligned hero metric wording, added maker attribution in the footer, and updated `src/routes/privacy.tsx` and `src/routes/terms.tsx` to disclose Groq AI processing, Google Analytics, Microsoft Clarity, and a no-refund policy.
+- Files: `src/routes/vocabulary.tsx`, `src/lib/ai-quota.server.ts`, `src/lib/ai-quota.server.test.ts`, `src/lib/vocab.functions.ts`, `src/routes/api/generate-scenario.ts`, `src/components/app-shell.tsx`, `src/routes/index.tsx`, `src/routes/privacy.tsx`, `src/routes/terms.tsx`, `CHANGES.md`
+- Action needed: none (uses existing `take_ai_quota` RPC).
+
+### 2026-11-21 — Reject clearly off-topic answers as a retry (Diksha, Antigravity)
+Branch/PR: `fix/first-time-practice-flow` | Status: open (uncommitted)
+- Silence (audio < 2 KB) and unusable transcripts (< 8 words) already returned a retry with no score and no saved session; clearly off-topic answers did not — they were scored and persisted. Added `isClearlyOffTopic` (relevance <= 20, matching the "off topic" band in the scoring prompt) and the API now returns 422 with a retry message before persisting, releasing the session reservation. A short but relevant answer is still scored (and capped by word count).
+- Confirmed the onboarding name field placeholder is already "Your name".
+- Files: `src/lib/ai/analyze.server.ts`, `src/routes/api/analyze.ts`, `src/lib/ai/analyze.server.test.ts`, `CHANGES.md`
+- Action needed: none. Tests: 48 passing (up from 44).
+
+### 2026-11-21 — Search visibility: SEO, AEO and GEO pass (Diksha, Antigravity)
+Branch/PR: `fix/first-time-practice-flow` | Status: open (uncommitted)
+- Why: `site:speakcoach.live` returned nothing, so the site was not indexable and answer engines had no facts to cite. Added one metadata source of truth, `src/lib/seo.ts`, which builds the canonical URL, Open Graph/Twitter card, robots directive and JSON-LD (Organization, WebSite, SoftwareApplication, FAQPage) for every public page. Each page now emits exactly one title, description, canonical and robots tag.
+- Homepage now names the category in its title, description and H1 ("AI public speaking coach", "practise public speaking out loud") and ends with a six-question FAQ that is mirrored in FAQPage structured data for AI Overviews, ChatGPT and Perplexity. The FAQ is linked from the header nav and footer.
+- New static assets: `public/og-image.png` (1200×630 social card), `public/llms.txt` (product facts and canonical links for AI answer engines), rewritten `public/robots.txt` (GPTBot, OAI-SearchBot, PerplexityBot, ClaudeBot, Google-Extended allowed; signed-in app screens disallowed) and expanded `public/sitemap.xml` with lastmod for home, `/upgrade`, `/privacy` and `/terms`.
+- Signed-in screens (dashboard, practice, results, history, progress, settings, onboarding, reading, vocabulary, checkout success) now send `noindex, nofollow` so private, thin pages stay out of the index.
+- Also repaired the practice control bar JSX that broke the re-record button, and made analysis abort after 120 seconds with a retryable message; a session is only saved after a successful analysis, so a failed attempt no longer costs a credit.
+- Files: `src/lib/seo.ts` (new), `src/routes/__root.tsx`, `src/routes/index.tsx`, `src/routes/privacy.tsx`, `src/routes/terms.tsx`, `src/routes/upgrade.tsx`, `src/routes/practice.tsx`, the app route heads, `public/robots.txt`, `public/sitemap.xml`, `public/llms.txt`, `public/og-image.png`, `CHANGES.md`
+- Action needed: after this deploys, verify the domain in Google Search Console and Bing Webmaster Tools, submit `https://speakcoach.live/sitemap.xml`, and request indexing for `/`. No on-page change can force indexing of a new domain: verification, sitemap submission and a few external links (Product Hunt, LinkedIn, directories) are still required, and first indexing usually takes days to weeks.
+
+### 2026-11-21 — Launch pricing, homepage polish and first-practice handoff (Diksha, Antigravity)
+Branch/PR: `fix/first-time-practice-flow` | Status: open (uncommitted)
+- Pricing now sells only the offer the backend can fulfil: monthly SpeakCoach Pro. The paid CTA on the homepage carries `offer=pro-monthly` into `/upgrade`, which survives email/Google sign-in, shows ₹299 INR per month, and only then calls the existing authenticated `/api/checkout`. `/api/checkout` rejects any other offer, and the Dodo webhook is unchanged.
+- Hid the ₹99 Interview Prep pack and the ₹1,499 six-month Pro (homepage, upgrade modal and terms) because neither has its own Dodo product, checkout mapping or entitlement. Restore the pack only after adding a one-time product plus a `payment.succeeded` grant of 10 sessions; restore the six-month plan only after its Dodo product ID is included in `DODO_PAYMENTS_EXTRA_PRO_PRODUCT_IDS` and checkout can select it.
+- Homepage: scenario timing copy no longer promises sixty seconds (recording limit unchanged), the secondary hero CTA is “See a sample report” linking to `#preview`, and the sample report keeps its “Sample data” label with a mobile-safe layout.
+- First practice: the onboarding finish button saves setup and opens a free goal-matched scenario (or the scenario picker), without racing the dashboard redirect. Practice restores the chosen prompt from the URL.
+- Files: `src/routes/index.tsx`, `src/routes/upgrade.tsx`, `src/lib/offers.ts`, `src/routes/api/checkout.ts`, `src/components/pro-upgrade-modal.tsx`, `src/components/login-panel.tsx`, `src/lib/auth.tsx`, `src/routes/terms.tsx`, `src/routes/onboarding.tsx`, `src/routes/practice.tsx`, `src/routes/dashboard.tsx`, `src/routeTree.gen.ts`, `CHANGES.md`
+- Action needed: manually confirm the configured Dodo monthly product is ₹299 INR billed every month (the code cannot read the Dodo dashboard); after merging, run the checkout checklist in the PR notes with Dodo test mode.
+
 ### 2026-11-17 — Shared change log (Saprabh, Claude Code)
 Branch/PR: `docs/shared-changelog` | Status: open
 - Added this file, plus `CLAUDE.md` and a section in `AGENTS.md` so both AI tools read it and keep it updated.

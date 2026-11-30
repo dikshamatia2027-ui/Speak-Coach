@@ -19,6 +19,7 @@ import { Route as ProgressRouteImport } from './routes/progress'
 import { Route as ReadingRouteImport } from './routes/reading'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as UpgradeRouteImport } from './routes/upgrade'
 import { Route as VocabularyRouteImport } from './routes/vocabulary'
 import { Route as ApiAnalyzeRouteImport } from './routes/api/analyze'
 import { Route as ApiCheckoutRouteImport } from './routes/api/checkout'
@@ -79,6 +80,11 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UpgradeRoute = UpgradeRouteImport.update({
+  id: '/upgrade',
+  path: '/upgrade',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VocabularyRoute = VocabularyRouteImport.update({
   id: '/vocabulary',
   path: '/vocabulary',
@@ -136,6 +142,7 @@ export interface FileRoutesByFullPath {
   '/reading': typeof ReadingRoute
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
+  '/upgrade': typeof UpgradeRoute
   '/vocabulary': typeof VocabularyRoute
   '/api/analyze': typeof ApiAnalyzeRoute
   '/api/checkout': typeof ApiCheckoutRoute
@@ -157,6 +164,7 @@ export interface FileRoutesByTo {
   '/reading': typeof ReadingRoute
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
+  '/upgrade': typeof UpgradeRoute
   '/vocabulary': typeof VocabularyRoute
   '/api/analyze': typeof ApiAnalyzeRoute
   '/api/checkout': typeof ApiCheckoutRoute
@@ -179,6 +187,7 @@ export interface FileRoutesById {
   '/reading': typeof ReadingRoute
   '/settings': typeof SettingsRoute
   '/terms': typeof TermsRoute
+  '/upgrade': typeof UpgradeRoute
   '/vocabulary': typeof VocabularyRoute
   '/api/analyze': typeof ApiAnalyzeRoute
   '/api/checkout': typeof ApiCheckoutRoute
@@ -202,6 +211,7 @@ export interface FileRouteTypes {
     | '/reading'
     | '/settings'
     | '/terms'
+    | '/upgrade'
     | '/vocabulary'
     | '/api/analyze'
     | '/api/checkout'
@@ -223,6 +233,7 @@ export interface FileRouteTypes {
     | '/reading'
     | '/settings'
     | '/terms'
+    | '/upgrade'
     | '/vocabulary'
     | '/api/analyze'
     | '/api/checkout'
@@ -244,6 +255,7 @@ export interface FileRouteTypes {
     | '/reading'
     | '/settings'
     | '/terms'
+    | '/upgrade'
     | '/vocabulary'
     | '/api/analyze'
     | '/api/checkout'
@@ -266,6 +278,7 @@ export interface RootRouteChildren {
   ReadingRoute: typeof ReadingRoute
   SettingsRoute: typeof SettingsRoute
   TermsRoute: typeof TermsRoute
+  UpgradeRoute: typeof UpgradeRoute
   VocabularyRoute: typeof VocabularyRoute
   ApiAnalyzeRoute: typeof ApiAnalyzeRoute
   ApiCheckoutRoute: typeof ApiCheckoutRoute
@@ -349,6 +362,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/upgrade': {
+      id: '/upgrade'
+      path: '/upgrade'
+      fullPath: '/upgrade'
+      preLoaderRoute: typeof UpgradeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/vocabulary': {
       id: '/vocabulary'
       path: '/vocabulary'
@@ -426,6 +446,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReadingRoute: ReadingRoute,
   SettingsRoute: SettingsRoute,
   TermsRoute: TermsRoute,
+  UpgradeRoute: UpgradeRoute,
   VocabularyRoute: VocabularyRoute,
   ApiAnalyzeRoute: ApiAnalyzeRoute,
   ApiCheckoutRoute: ApiCheckoutRoute,

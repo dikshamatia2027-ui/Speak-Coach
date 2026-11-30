@@ -30,6 +30,7 @@ export const Route = createFileRoute("/results/$sessionId")({
   head: () => ({
     meta: [
       { title: "Your coaching report — SpeakCoach" },
+      { name: "robots", content: "noindex, nofollow" },
       {
         name: "description",
         content:

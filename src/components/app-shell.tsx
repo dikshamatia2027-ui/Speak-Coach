@@ -64,7 +64,7 @@ export function AppShell({
   const isPro = profile.plan === "pro";
   const signedIn = !authLoading && !!user;
 
-  const displayName = profile.name?.trim() || "Sarina";
+  const displayName = profile.name?.trim() || "Speaker";
   const initials = displayName
     .split(" ")
     .map((w) => w[0])

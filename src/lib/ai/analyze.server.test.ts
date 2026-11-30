@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { finalOverall, isUsable } from "./analyze.server";
+import { finalOverall, isClearlyOffTopic, isUsable } from "./analyze.server";
 
 const real = {
   clarity: { score: 64, detail: "Some detail here." },
@@ -54,5 +54,28 @@ describe("finalOverall (an answer cannot score higher than it deserves)", () => 
   });
   it("does not cap a full, on-topic answer", () => {
     expect(finalOverall(82, 85, 120)).toBe(82);
+  });
+});
+
+describe("isClearlyOffTopic (retry without a score or saved session)", () => {
+  it("treats the off-topic band (relevance <= 20) as clearly off-topic", () => {
+    expect(isClearlyOffTopic(0)).toBe(true);
+    expect(isClearlyOffTopic(10)).toBe(true);
+    expect(isClearlyOffTopic(20)).toBe(true);
+  });
+  it("does not reject a partly relevant answer", () => {
+    expect(isClearlyOffTopic(21)).toBe(false);
+    expect(isClearlyOffTopic(45)).toBe(false);
+  });
+  it("does not reject an on-topic answer", () => {
+    expect(isClearlyOffTopic(70)).toBe(false);
+    expect(isClearlyOffTopic(95)).toBe(false);
+  });
+  it("a short but relevant answer is still scored (not rejected)", () => {
+    // Relevance is high, so it is not off-topic even though it is short.
+    expect(isClearlyOffTopic(85)).toBe(false);
+    // And finalOverall still produces a numeric score for it.
+    expect(finalOverall(78, 85, 12)).toBeGreaterThan(0);
+    expect(finalOverall(78, 85, 12)).toBeLessThanOrEqual(45); // short-answer cap still applies
   });
 });

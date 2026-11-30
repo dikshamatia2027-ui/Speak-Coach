@@ -11,6 +11,7 @@ export const Route = createFileRoute("/history")({
   head: () => ({
     meta: [
       { title: "Practice history — SpeakCoach" },
+      { name: "robots", content: "noindex, nofollow" },
       {
         name: "description",
         content:

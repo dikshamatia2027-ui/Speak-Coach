@@ -11,7 +11,7 @@ const BENEFITS = [
   { icon: ShieldCheck, text: "Progress saved to your account, on any device" },
 ] as const;
 
-export function LoginPanel() {
+export function LoginPanel({ redirectTo }: { redirectTo?: string } = {}) {
   const { signInWithEmail, signInWithGoogle, configured } = useAuth();
   const [email, setEmail] = React.useState("");
   const [sent, setSent] = React.useState(false);
@@ -28,7 +28,9 @@ export function LoginPanel() {
   async function send() {
     setError(null);
     setBusy(true);
-    const res = await signInWithEmail(email.trim());
+    const res = redirectTo
+      ? await signInWithEmail(email.trim(), { redirectTo })
+      : await signInWithEmail(email.trim());
     setBusy(false);
     if (res.error) {
       setError(res.error);
@@ -138,7 +140,7 @@ export function LoginPanel() {
               </Button>
               <p className="text-center text-xs text-muted-foreground">or continue with</p>
               <Button variant="outline" size="lg" className="w-full" onClick={async () => {
-                const res = await signInWithGoogle();
+                const res = await signInWithGoogle(redirectTo ? { redirectTo } : undefined);
                 if (res.error) setError(res.error);
               }}>
                 Continue with Google

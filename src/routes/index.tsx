@@ -22,25 +22,35 @@ import {
 import { Logo } from "@/components/app-shell";
 import { MetricBar, ScoreRing, Sparkline } from "@/components/score";
 import { Button } from "@/components/ui/button";
+import { PRO_MONTHLY_OFFER } from "@/lib/offers";
+import {
+  FAQ_SCHEMA,
+  HOMEPAGE_FAQ,
+  SOFTWARE_APPLICATION_SCHEMA,
+  jsonLd,
+  seoHead,
+} from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "SpeakCoach — Speak with confidence, improve with every conversation" },
-      {
-        name: "description",
-        content:
-          "SpeakCoach turns speaking practice into measurable progress. Record real scenarios, get scored on pace, fillers, clarity and confidence, then retry.",
-      },
-      { property: "og:title", content: "SpeakCoach — Speak with confidence, improve with every conversation" },
-      {
-        property: "og:description",
-        content: "Record a real scenario, get an instant coaching report, retry and compare.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () => {
+    const seo = seoHead({
+      title: "SpeakCoach — AI public speaking coach for interviews & presentations",
+      description:
+        "Practise public speaking out loud — job interviews, presentations and meetings. Get instant AI feedback on pace, filler words, clarity and confidence. Free to start.",
+      path: "/",
+      ogTitle: "SpeakCoach — AI public speaking coach",
+      ogDescription:
+        "Speak a real scenario out loud, get a scored coaching report on pace, fillers, clarity and confidence, then retry and compare.",
+    });
+    return {
+      meta: [
+        ...seo.meta,
+        jsonLd(SOFTWARE_APPLICATION_SCHEMA),
+        jsonLd(FAQ_SCHEMA),
+      ],
+      links: seo.links,
+    };
+  },
   component: Landing,
 });
 
@@ -52,6 +62,7 @@ const NAV_LINKS = [
   { href: "#how-it-works", label: "How it works" },
   { href: "#scenarios", label: "Scenarios" },
   { href: "#pricing", label: "Pricing" },
+  { href: "#faq", label: "FAQ" },
 ];
 
 const BENEFITS = [
@@ -96,7 +107,7 @@ const STEPS = [
   {
     icon: Mic,
     title: "Practise out loud",
-    body: "You get a realistic prompt and sixty seconds on the clock. Speak naturally — the coach listens to every word.",
+    body: "You get a realistic prompt and a suggested time that varies by scenario. Speak naturally — the coach listens to every word.",
   },
   {
     icon: BarChart3,
@@ -242,21 +253,29 @@ function Landing() {
             <h1 className="mt-5 text-4xl leading-[1.06] font-bold tracking-tight text-foreground sm:text-5xl">
               Speak with confidence.
               <br />
-              <span className="text-primary">Improve with every conversation.</span>
+              <span className="text-primary">Practise public speaking out loud.</span>
             </h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
               SpeakCoach gives you a realistic scenario, listens to your spoken answer, and returns a
-              scored, specific report — fluency, pronunciation, clarity and confidence — then lets you
+              scored, specific report — pace, filler words, clarity and confidence — then lets you
               retry until it lands.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Button asChild variant="hero" size="xl" className="rounded-full">
-                <Link to={ctaTo}>
-                  {user ? "Go to Dashboard" : "Start Practicing Free"} <ArrowRight className="size-4" />
-                </Link>
-              </Button>
+              <div className="flex flex-col items-start gap-2">
+                <Button asChild variant="hero" size="xl" className="rounded-full">
+                  <Link to={ctaTo}>
+                    {user ? "Go to Dashboard" : "Start Practicing Free"}{" "}
+                    <ArrowRight className="size-4" />
+                  </Link>
+                </Button>
+                {!user && (
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Free account required · No card needed
+                  </span>
+                )}
+              </div>
               <Button asChild variant="outline" size="xl" className="rounded-full">
-                <a href="#how-it-works">See How It Works</a>
+                <a href="#preview">See a sample report</a>
               </Button>
             </div>
             <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
@@ -472,7 +491,7 @@ function Landing() {
               </div>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <div className="grid gap-5 sm:grid-cols-2">
                 {PREVIEW_METRICS.map((m) => (
                   <MetricBar key={m.label} label={m.label} score={m.score} detail={m.detail} />
@@ -513,14 +532,14 @@ function Landing() {
       <section id="pricing" className="scroll-mt-20">
         <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 sm:py-20">
           <div className="mx-auto max-w-2xl text-center">
-            <span className="text-xs font-semibold tracking-wider text-primary uppercase">Pricing for India</span>
+            <span className="text-xs font-semibold tracking-wider text-primary uppercase">Simple pricing</span>
             <h2 className="mt-1.5 text-2xl font-bold tracking-tight sm:text-3xl">Simple plans, built for your big day</h2>
             <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-              Start free to build your baseline, grab a pack for placement interviews, or go Pro for unlimited drills.
+              Start free to build your baseline, then go Pro for unlimited drills. Billed in INR (~$3.50/mo USD).
             </p>
           </div>
 
-          <div className="mx-auto mt-10 grid max-w-5xl gap-5 lg:grid-cols-3">
+          <div className="mx-auto mt-10 grid max-w-3xl gap-5 lg:grid-cols-2">
             {/* Free Tier */}
             <div className="surface flex flex-col justify-between p-6 sm:p-7">
               <div>
@@ -559,52 +578,7 @@ function Landing() {
               </Button>
             </div>
 
-            {/* Event / Big Day Pack */}
-            <div className="surface relative flex flex-col justify-between border border-primary/40 p-6 sm:p-7 bg-primary/5">
-              <span className="absolute -top-3 right-5 rounded-full bg-secondary border border-border px-2.5 py-0.5 text-[11px] font-bold tracking-wider text-foreground uppercase shadow-xs">
-                One-Time Pack
-              </span>
-              <div>
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-bold">Interview Prep</h3>
-                  <span className="rounded-md bg-primary/15 px-2 py-0.5 text-[11px] font-bold text-primary">
-                    10 DRILLS
-                  </span>
-                </div>
-                <div className="mt-3 flex items-baseline gap-1">
-                  <span className="font-display text-4xl font-extrabold tracking-tight text-primary">₹99</span>
-                  <span className="text-xs text-muted-foreground">/ single pack · no renewal</span>
-                </div>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  Ideal for placement interviews, GDs, and imminent pitch rounds.
-                </p>
-                <ul className="mt-5 space-y-2.5 border-t border-border pt-4 text-xs sm:text-sm">
-                  {[
-                    ["10 high-stakes practice sessions", " to use anytime"],
-                    ["Placement, GD & case interview scenarios", ""],
-                    ["Detailed filler & pacing stability analysis", ""],
-                    ["Line-level delivery coaching & rewrites", ""],
-                  ].map(([main, tail]) => (
-                    <li key={main} className="flex items-center gap-2">
-                      <Check className="size-4 shrink-0 text-primary" />
-                      <span>
-                        <strong>{main}</strong>
-                        {tail}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="mt-6">
-                <Button asChild variant="outline" size="lg" className="w-full rounded-full border-primary/40 text-primary hover:bg-primary/10">
-                  <Link to={ctaTo}>
-                    {user ? "Go to Dashboard" : "Get Started"} <ArrowRight className="size-4" />
-                  </Link>
-                </Button>
-              </div>
-            </div>
-
-            {/* Pro Monthly */}
+            {/* Pro Monthly — the only paid offer with a working checkout and entitlement */}
             <div className="surface relative flex flex-col justify-between border-2 border-primary/70 p-6 shadow-lift sm:p-7">
               <span className="absolute -top-3 right-5 rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold tracking-wider text-primary-foreground uppercase shadow-sm">
                 Recommended
@@ -617,8 +591,12 @@ function Landing() {
                   </span>
                 </div>
                 <div className="mt-3 flex items-baseline gap-1">
-                  <span className="font-display text-4xl font-extrabold tracking-tight">₹299</span>
-                  <span className="text-xs text-muted-foreground">/ month · or ₹1,499 / 6 mo</span>
+                  <span className="font-display text-4xl font-extrabold tracking-tight">
+                    {PRO_MONTHLY_OFFER.priceLabel}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {PRO_MONTHLY_OFFER.currency} · per {PRO_MONTHLY_OFFER.interval}
+                  </span>
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">
                   Unlimited practice for ambitious students, founders, and presenters.
@@ -642,13 +620,38 @@ function Landing() {
               </div>
               <div className="mt-6">
                 <Button asChild variant="hero" size="lg" className="w-full rounded-full">
-                  <Link to={ctaTo}>
-                    {user ? "Go to Dashboard" : "Go Pro (₹299/mo)"} <ArrowRight className="size-4" />
+                  <Link to="/upgrade" search={{ offer: PRO_MONTHLY_OFFER.id }}>
+                    Get Pro — {PRO_MONTHLY_OFFER.priceLabel}/mo <ArrowRight className="size-4" />
                   </Link>
                 </Button>
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* ---------- FAQ (answers real search questions; mirrored in FAQPage JSON-LD) ---------- */}
+      <section id="faq" className="scroll-mt-20 border-t border-border/70 bg-secondary/40">
+        <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 sm:py-20">
+          <div className="max-w-2xl">
+            <span className="text-xs font-semibold tracking-wider text-primary uppercase">FAQ</span>
+            <h2 className="mt-1.5 text-2xl font-bold tracking-tight sm:text-3xl">
+              Questions about AI speaking practice
+            </h2>
+            <p className="mt-2 text-sm text-muted-foreground sm:text-base">
+              Short, direct answers about how SpeakCoach works, what it costs and where it runs.
+            </p>
+          </div>
+          <dl className="mt-10 grid gap-6 sm:grid-cols-2">
+            {HOMEPAGE_FAQ.map((item) => (
+              <div key={item.question} className="surface p-6">
+                <dt className="text-base font-semibold tracking-tight text-foreground">
+                  {item.question}
+                </dt>
+                <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.answer}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 
@@ -659,7 +662,8 @@ function Landing() {
             Your next talk deserves a rehearsal.
           </h2>
           <p className="mx-auto mt-3 max-w-lg text-sm text-background/70 sm:text-base">
-            Pick a goal, speak for sixty seconds, and see exactly what to change — before it counts.
+            Pick a goal, speak for the time your scenario suggests, and see exactly what to change —
+            before it counts.
           </p>
           <div className="mt-7 flex justify-center">
             <Button asChild size="xl" variant="hero" className="rounded-full">
@@ -719,7 +723,7 @@ function Landing() {
         </div>
         <div className="border-t border-border/70">
           <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-2 px-4 py-5 text-xs text-muted-foreground sm:flex-row sm:px-6">
-            <p>© 2026 SpeakCoach. All rights reserved.</p>
+            <p>© 2026 SpeakCoach · Built by Diksha &amp; Saprabh.</p>
             <p>Speak with confidence. Improve with every conversation.</p>
           </div>
         </div>

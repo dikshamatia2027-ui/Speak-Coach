@@ -41,10 +41,14 @@ import {
 import { MAX_RECORDING_SECONDS, startRecording, type Recorder } from "@/lib/record-wav";
 import { cn } from "@/lib/utils";
 
+/** Upper bound for one analyse round-trip before we surface a retryable error. */
+const ANALYSIS_TIMEOUT_MS = 120_000;
+
 export const Route = createFileRoute("/practice")({
   head: () => ({
     meta: [
       { title: "Practice studio — SpeakCoach" },
+      { name: "robots", content: "noindex, nofollow" },
       {
         name: "description",
         content:
@@ -369,6 +373,14 @@ function Practice() {
     setPhase("analysing");
     setAnalysingStep("Transcribing your answer…");
     const stepTimer = setTimeout(() => setAnalysingStep("Scoring your delivery…"), 4000);
+    // A stalled upload must never leave the studio on "analysing" forever (seen on iPhone Safari).
+    const controller = new AbortController();
+    abortRef.current = controller;
+    let timedOut = false;
+    const timeoutTimer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, ANALYSIS_TIMEOUT_MS);
     try {
       const audio = await rec.stop();
       const form = new FormData();
@@ -376,13 +388,12 @@ function Practice() {
       form.append("durationSec", String(duration));
       form.append("prompt", sc.prompt);
       form.append("goal", sc.goal);
-      abortRef.current = new AbortController();
       const token = await getAccessToken();
       const res = await fetch("/api/analyze", {
         method: "POST",
         headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: form,
-        signal: abortRef.current.signal,
+        signal: controller.signal,
       });
       const body = (await res.json().catch(() => ({}))) as {
         transcript?: string;
@@ -411,11 +422,19 @@ function Practice() {
       void saveSessionRemote(session);
       void navigate({ to: "/results/$sessionId", params: { sessionId: session.id } });
     } catch (e) {
-      if ((e as Error).name === "AbortError") return;
-      setError((e as Error).message);
+      // Nothing was persisted, so the user keeps the session credit and can retry.
+      if (timedOut) {
+        setError("Analysis took too long. Check your connection and re-record.");
+      } else if ((e as Error).name === "AbortError") {
+        setError(null);
+      } else {
+        setError((e as Error).message ?? "Analysis failed. Please try again.");
+      }
       setPhase("ready");
     } finally {
       clearTimeout(stepTimer);
+      clearTimeout(timeoutTimer);
+      abortRef.current = null;
     }
   }
 
@@ -649,6 +668,14 @@ function Practice() {
                     <Square className="size-5 fill-destructive-foreground sm:size-7" />
                   </button>
                 </div>
+              ) : error ? (
+                <button
+                  onClick={() => void startCountdown()}
+                  disabled={isBusy}
+                  className="flex size-14 items-center justify-center rounded-full bg-warning text-warning-foreground shadow-md hover:bg-secondary transition-all cursor-pointer"
+                >
+                  <RotateCcw className="size-4" /> Re-record
+                </button>
               ) : (
                 <button
                   onClick={() => void startCountdown()}
@@ -656,7 +683,7 @@ function Practice() {
                   aria-label="Start recording"
                   className="flex size-16 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl shadow-primary/30 hover:scale-105 active:scale-95 transition-all cursor-pointer group sm:size-20 lg:size-22"
                 >
-                  <Play className="size-7 fill-current group-hover:scale-110 transition-transform sm:size-9" />
+                    <Play className="size-7 fill-current group-hover:scale-110 transition-transform sm:size-9" />
                 </button>
               )}
 

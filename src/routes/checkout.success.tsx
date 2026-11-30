@@ -7,6 +7,12 @@ import { useStore } from "@/hooks/use-store";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/checkout/success")({
+  head: () => ({
+    meta: [
+      { title: "Payment complete — SpeakCoach" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
   component: CheckoutSuccess,
 });
 

@@ -9,15 +9,32 @@ import { vocabStore } from "@/lib/vocab";
 type AuthState = {
   user: User | null;
   loading: boolean;
+  /** True once this account's saved plan and practice history have finished loading. */
+  profileReady: boolean;
   configured: boolean;
-  signInWithEmail: (email: string) => Promise<{ error?: string }>;
-  signInWithGoogle: () => Promise<{ error?: string }>;
+  signInWithEmail: (
+    email: string,
+    options?: { redirectTo?: string },
+  ) => Promise<{ error?: string }>;
+  signInWithGoogle: (options?: { redirectTo?: string }) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
   /** Re-read the plan from the server (used after a payment). Returns the plan. */
   refreshPlan: () => Promise<"free" | "pro">;
 };
 
 const AuthContext = React.createContext<AuthState | null>(null);
+
+/** Only allow returning to our own origin; otherwise fall back to the dashboard. */
+function safeAuthRedirect(path: string | undefined): string {
+  const fallback = `${window.location.origin}/dashboard`;
+  if (!path) return fallback;
+  try {
+    const url = new URL(path, window.location.origin);
+    return url.origin === window.location.origin ? url.toString() : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 export function useAuth(): AuthState {
   const ctx = React.useContext(AuthContext);
@@ -94,6 +111,7 @@ export async function joinLaunchWaitlist(): Promise<{ error?: string }> {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = React.useState<User | null>(null);
   const [loading, setLoading] = React.useState(true);
+  const [profileReady, setProfileReady] = React.useState(false);
   const configured = typeof window === "undefined" ? true : getSupabase() !== null;
 
   React.useEffect(() => {
@@ -122,12 +140,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             void saveAccountName(guess);
           }
         }
-        void loadPlan(u.id);
-        void syncSessions(u.id);
+        // Onboarding/dashboard routing waits on this: a returning account on a new browser must not
+        // be sent back through setup before its saved history has arrived.
+        setProfileReady(false);
+        void Promise.allSettled([loadPlan(u.id), syncSessions(u.id)]).then(() =>
+          setProfileReady(true),
+        );
       }
       if (!u) {
         lastUserId = null;
         store.setProfile({ plan: "free" });
+        setProfileReady(true);
       }
       setLoading(false);
     };
@@ -140,22 +163,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     () => ({
       user,
       loading,
+      profileReady,
       configured,
-      async signInWithEmail(email) {
+      async signInWithEmail(email, options) {
         const sb = getSupabase();
         if (!sb) return { error: "Sign-in is not set up yet." };
         const { error } = await sb.auth.signInWithOtp({
           email,
-          options: { emailRedirectTo: `${window.location.origin}/dashboard` },
+          options: { emailRedirectTo: safeAuthRedirect(options?.redirectTo) },
         });
         return error ? { error: error.message } : {};
       },
-      async signInWithGoogle() {
+      async signInWithGoogle(options) {
         const sb = getSupabase();
         if (!sb) return { error: "Sign-in is not set up yet." };
         const { error } = await sb.auth.signInWithOAuth({
           provider: "google",
-          options: { redirectTo: `${window.location.origin}/dashboard` },
+          options: { redirectTo: safeAuthRedirect(options?.redirectTo) },
         });
         return error ? { error: error.message } : {};
       },
@@ -170,7 +194,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return user ? loadPlan(user.id) : "free";
       },
     }),
-    [user, loading, configured],
+    [user, loading, profileReady, configured],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
