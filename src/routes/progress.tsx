@@ -7,6 +7,7 @@ export const Route = createFileRoute("/progress")({
   head: () => ({
     meta: [
       { title: "Progress — SpeakCoach" },
+      { name: "robots", content: "noindex, nofollow" },
       {
         name: "description",
         content: "Track your speaking progress and improvement over time.",

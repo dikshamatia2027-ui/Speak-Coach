@@ -11,11 +11,25 @@ export const Route = createFileRoute("/api/checkout")({
           const authed = await userFromRequest(request);
           if (!authed) return Response.json({ ok: false, error: "Please sign in first." }, { status: 401 });
 
-          let body: { name?: string; returnUrl?: string } = {};
+          let body: {
+            name?: string;
+            returnUrl?: string;
+            offer?: string;
+          } = {};
           try {
             body = await request.json();
           } catch {
             // body is optional
+          }
+
+          // The only product configured in Dodo is the monthly Pro subscription. Hidden offers
+          // (the ₹99 pack or six-month term) must never fall through to that checkout.
+          const offer = body.offer ?? "pro-monthly";
+          if (offer !== "pro-monthly") {
+            return Response.json(
+              { ok: false, error: "This plan isn't available yet." },
+              { status: 400 },
+            );
           }
 
           const url = new URL(request.url);
@@ -23,7 +37,7 @@ export const Route = createFileRoute("/api/checkout")({
 
           const input: Parameters<typeof createDodoCheckout>[0] = {
             returnUrl,
-            metadata: { source: "speakcoach_web", user_id: authed.user.id },
+            metadata: { source: "speakcoach_web", user_id: authed.user.id, offer },
           };
           if (authed.user.email) input.email = authed.user.email;
           if (body.name) input.name = body.name;

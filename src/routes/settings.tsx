@@ -16,6 +16,7 @@ export const Route = createFileRoute("/settings")({
   head: () => ({
     meta: [
       { title: "Profile & settings — SpeakCoach" },
+      { name: "robots", content: "noindex, nofollow" },
       {
         name: "description",
         content:

@@ -2,11 +2,12 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { saveAccountName, useAuth } from "@/lib/auth";
 import { nameFromEmail } from "@/lib/name";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Logo } from "@/components/app-shell";
+import { LoginPanel } from "@/components/login-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { GOALS, store, type GoalId, type Profile } from "@/lib/speakcoach";
+import { GOALS, scenariosForGoal, store, type GoalId, type Profile } from "@/lib/speakcoach";
 import { useStore } from "@/hooks/use-store";
 import { cn } from "@/lib/utils";
 
@@ -14,6 +15,7 @@ export const Route = createFileRoute("/onboarding")({
   head: () => ({
     meta: [
       { title: "Set up your practice plan — SpeakCoach" },
+      { name: "robots", content: "noindex, nofollow" },
       {
         name: "description",
         content:
@@ -37,10 +39,57 @@ const LEVELS: { id: Profile["level"]; label: string; body: string }[] = [
   { id: "confident", label: "I'm comfortable already", body: "We push on nuance and impact." },
 ];
 
+function OnboardingLoading() {
+  return (
+    <div className="bg-background flex min-h-screen items-center justify-center">
+      <p className="text-sm text-muted-foreground">Loading…</p>
+    </div>
+  );
+}
+
 function Onboarding() {
   const navigate = useNavigate();
-  const { user, loading } = useAuth();
+  const { user, loading, profileReady } = useAuth();
   const { profile, sessions } = useStore();
+  const setupDone = profile.onboarded || sessions.length > 0;
+  // The finish button hands off to practice itself; do not race it with the dashboard redirect below.
+  const handedOff = useRef(false);
+
+  // Already set up (or already practising): the dashboard is home.
+  useEffect(() => {
+    if (handedOff.current) return;
+    if (loading || !profileReady || !user || !setupDone) return;
+    void navigate({ to: "/dashboard", replace: true });
+  }, [user, loading, profileReady, setupDone, navigate]);
+
+  // Wait for the session and the account profile before choosing between sign-in and setup questions.
+  if (loading || (user && (!profileReady || setupDone))) return <OnboardingLoading />;
+
+  // Sign in first: signed-out visitors get the existing sign-in panel, not the setup questions.
+  if (!user) {
+    return (
+      <div className="bg-background min-h-screen">
+        <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
+          <Logo />
+          <LoginPanel />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <OnboardingQuestions
+      onHandOff={() => {
+        handedOff.current = true;
+      }}
+    />
+  );
+}
+
+function OnboardingQuestions({ onHandOff }: { onHandOff: () => void }) {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { profile } = useStore();
 
   // Derive a sensible display name: prefer full_name from account metadata,
   // then a valid (>1 char) stored profile name, then derive from email.
@@ -55,20 +104,18 @@ function Onboarding() {
   const [level, setLevel] = useState<Profile["level"]>("some");
   const [weeklyTarget, setWeeklyTarget] = useState(3);
 
-  // If the user is already fully onboarded (has sessions or the flag), send them to dashboard.
-  useEffect(() => {
-    if (loading) return;
-    if (user && (profile.onboarded || sessions.length > 0)) {
-      void navigate({ to: "/dashboard", replace: true });
-    }
-  }, [user, loading, profile.onboarded, sessions.length]);
-
   const canNext = step === 0 ? name.trim().length > 0 : step === 1 ? goal !== null : true;
 
   function finish() {
+    onHandOff();
     store.setProfile({ name: name.trim(), goal, level, weeklyTarget, onboarded: true });
     void saveAccountName(name.trim());
-    navigate({ to: "/dashboard" });
+    // Open a free scenario that matches the goal; with none, show the scenario picker instead.
+    const freeScenario = scenariosForGoal(goal ?? "confidence").find((s) => s.tier !== "pro");
+    void navigate({
+      to: "/practice",
+      search: freeScenario ? { scenario: freeScenario.id } : { picker: true },
+    });
   }
 
   return (
@@ -100,7 +147,7 @@ function Onboarding() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && canNext && setStep(1)}
-                placeholder="e.g. Diksha"
+                placeholder="Your name"
                 className="mt-6 h-11 rounded-lg px-3.5 text-sm sm:text-base"
               />
             </>
@@ -199,7 +246,7 @@ function Onboarding() {
             disabled={!canNext}
             onClick={() => (step === 2 ? finish() : setStep(step + 1))}
           >
-            {step === 2 ? "Go to dashboard" : "Continue"} <ArrowRight className="size-4" />
+            {step === 2 ? "Start my first practice" : "Continue"} <ArrowRight className="size-4" />
           </Button>
         </div>
       </div>

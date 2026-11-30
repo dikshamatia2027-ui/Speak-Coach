@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { analyzeTranscript } from "@/lib/ai/analyze.server";
+import { analyzeTranscript, isClearlyOffTopic } from "@/lib/ai/analyze.server";
 import { GatewayError, MAX_AUDIO_BYTES, transcribeAudio } from "@/lib/ai/transcribe.server";
 import { takeAiQuota } from "@/lib/ai-quota.server";
 import { allowRequest, clientIp } from "@/lib/rate-limit.server";
@@ -68,6 +68,18 @@ export const Route = createFileRoute("/api/analyze")({
             ...(speakerName ? { speakerName } : {}),
             signal: request.signal,
           });
+          // A clearly off-topic answer is a retry, not a scored session: no numeric
+          // score is shown and nothing is persisted, so the user keeps the credit.
+          const relevanceMetric = analysis.metrics.find((m) => m.id === "relevance");
+          if (relevanceMetric && isClearlyOffTopic(relevanceMetric.score)) {
+            return json(
+              {
+                error:
+                  "That answer didn't address the scenario. Re-read the question and try again, answering it directly.",
+              },
+              422,
+            );
+          }
           succeeded = true;
           return json({ transcript, analysis }, 200);
         } catch (err) {

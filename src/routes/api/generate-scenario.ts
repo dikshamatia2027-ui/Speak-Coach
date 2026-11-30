@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { GatewayError, GROQ_TEXT_MODEL, groqGenerate, groqJson } from "@/lib/ai/groq.server";
-import { takeAiQuota } from "@/lib/ai-quota.server";
+import { FREE_AI_LIMITS, takePlanAiQuota } from "@/lib/ai-quota.server";
 import { allowRequest, clientIp } from "@/lib/rate-limit.server";
-import { userFromRequest } from "@/lib/supabase.server";
+import { getPlan, userFromRequest } from "@/lib/supabase.server";
 
 const scenarioSchema = z.object({
   prompt: z.string().min(5).max(300),
@@ -37,8 +37,18 @@ export const Route = createFileRoute("/api/generate-scenario")({
 
         const authed = await userFromRequest(request);
         if (!authed) return json({ error: "Please sign in first." }, 401);
-        if (!(await takeAiQuota(authed.admin, authed.user.id, "scenario"))) {
-          return json({ error: "You've made a lot of scenarios this hour. Please try again later." }, 429);
+        const plan = await getPlan(authed.admin, authed.user.id);
+        const quota = await takePlanAiQuota(authed.admin, authed.user.id, plan, "scenario");
+        if (!quota.ok) {
+          return json(
+            {
+              error:
+                quota.reason === "plan"
+                  ? `You've used your ${FREE_AI_LIMITS.scenarioWeekly.limit} free custom scenarios this week. Upgrade to Pro for unlimited custom scenarios.`
+                  : "You've made a lot of scenarios this hour. Please try again later.",
+            },
+            429,
+          );
         }
 
         try {

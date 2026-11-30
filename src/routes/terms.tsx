@@ -1,14 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { Logo } from "@/components/app-shell";
+import { seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/terms")({
-  head: () => ({
-    meta: [
-      { title: "Terms — SpeakCoach" },
-      { name: "description", content: "The terms of using SpeakCoach." },
-    ],
-  }),
+  head: () =>
+    seoHead({
+      title: "Terms of use — SpeakCoach",
+      description:
+        "The terms of using SpeakCoach, including ownership of your recordings, subscriptions and ₹299 monthly Pro billing.",
+      path: "/terms",
+    }),
   component: TermsPage,
 });
 
@@ -22,8 +24,8 @@ const SECTIONS = [
     body: "Your recordings and transcripts remain yours. You grant SpeakCoach the limited permission needed to analyse them and show you your results.",
   },
   {
-    title: "Subscriptions",
-    body: "Pro subscriptions are billed monthly at ₹299 (or ₹1,499 for 6 months) and can be cancelled any time. One-time interview packs (₹99 for 10 sessions) do not recur. Cancellation takes effect at the end of the current billing period. Payments are handled by Dodo Payments.",
+    title: "Subscriptions & refunds",
+    body: "Pro subscriptions are billed monthly at ₹299 INR and can be cancelled any time. Cancellation takes effect at the end of the current billing period. Payments are handled by Dodo Payments. All purchases are final and non-refundable.",
   },
   {
     title: "AI feedback",
@@ -53,7 +55,7 @@ function TermsPage() {
       <main className="mx-auto max-w-3xl px-4 py-14 sm:px-6">
         <span className="text-xs font-semibold tracking-wider text-primary uppercase">Legal</span>
         <h1 className="mt-1.5 text-3xl font-bold tracking-tight">Terms of Service</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Last updated: October 2026</p>
+        <p className="mt-2 text-sm text-muted-foreground">Last updated: November 2026</p>
 
         <div className="mt-10 space-y-8">
           {SECTIONS.map((s) => (

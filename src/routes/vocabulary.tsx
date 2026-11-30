@@ -38,6 +38,7 @@ export const Route = createFileRoute("/vocabulary")({
   head: () => ({
     meta: [
       { title: "Vocabulary Practice — SpeakCoach" },
+      { name: "robots", content: "noindex, nofollow" },
       {
         name: "description",
         content:
@@ -258,13 +259,99 @@ function BoxMeter({ box }: { box: number }) {
 
 const ROUND_SIZE = 5;
 
-function speak(text: string) {
+const PREFERRED_VOICE_NAMES = [
+  "Google US English",
+  "Google UK English Female",
+  "Google UK English Male",
+  "Microsoft Aria Online (Natural) - English (United States)",
+  "Microsoft Jenny Online (Natural) - English (United States)",
+  "Microsoft Guy Online (Natural) - English (United States)",
+  "Samantha",
+  "Daniel",
+  "Karen",
+  "Microsoft Zira",
+  "Microsoft David",
+];
+
+let cachedVoice: SpeechSynthesisVoice | null = null;
+let speakTimer: ReturnType<typeof setTimeout> | null = null;
+
+function pickBestEnglishVoice(): SpeechSynthesisVoice | null {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
+  if (cachedVoice) return cachedVoice;
+  const voices = window.speechSynthesis.getVoices();
+  if (!voices.length) return null;
+
+  for (const name of PREFERRED_VOICE_NAMES) {
+    const match = voices.find((v) => v.name === name);
+    if (match) {
+      cachedVoice = match;
+      return match;
+    }
+  }
+
+  const natural = voices.find(
+    (v) => v.lang.startsWith("en") && /natural|enhanced|premium|neural/i.test(v.name),
+  );
+  if (natural) {
+    cachedVoice = natural;
+    return natural;
+  }
+
+  const enUs = voices.find((v) => v.lang === "en-US") ?? voices.find((v) => v.lang.startsWith("en"));
+  if (enUs) {
+    cachedVoice = enUs;
+    return enUs;
+  }
+
+  return null;
+}
+
+if (typeof window !== "undefined" && "speechSynthesis" in window) {
+  window.speechSynthesis.addEventListener("voiceschanged", () => {
+    cachedVoice = null;
+  });
+}
+
+function speak(text: string, onStateChange?: (speaking: boolean) => void) {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-  window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "en-US";
-  u.rate = 0.85;
-  window.speechSynthesis.speak(u);
+  const synth = window.speechSynthesis;
+
+  if (speakTimer) {
+    clearTimeout(speakTimer);
+    speakTimer = null;
+  }
+
+  const wasActive = synth.speaking || synth.pending;
+  if (wasActive) {
+    synth.cancel();
+  }
+  synth.resume();
+
+  const run = () => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US";
+    u.rate = 0.95;
+    u.volume = 1;
+    u.pitch = 1;
+    const voice = pickBestEnglishVoice();
+    if (voice) {
+      u.voice = voice;
+      u.lang = voice.lang;
+    }
+    u.onstart = () => onStateChange?.(true);
+    u.onend = () => onStateChange?.(false);
+    u.onerror = () => onStateChange?.(false);
+    onStateChange?.(true);
+    synth.speak(u);
+  };
+
+  // Chrome/Safari often clip or drop utterances if speak() runs synchronously after cancel().
+  if (wasActive) {
+    speakTimer = setTimeout(run, 60);
+  } else {
+    run();
+  }
 }
 
 function Round({ mode, onExit }: { mode: "learn" | "review"; onExit: () => void }) {
@@ -300,6 +387,7 @@ function Round({ mode, onExit }: { mode: "learn" | "review"; onExit: () => void 
   const [earned, setEarned] = useState(0);
   const [roundPoints, setRoundPoints] = useState(0);
   const [roundCorrect, setRoundCorrect] = useState(0);
+  const [speaking, setSpeaking] = useState(false);
   const check = useServerFn(checkSentence);
   const s = useVocab();
 
@@ -387,9 +475,13 @@ function Round({ mode, onExit }: { mode: "learn" | "review"; onExit: () => void 
           <div className="mt-3 flex items-center gap-3">
             <h1 className="font-display text-4xl font-bold sm:text-5xl">{word.word}</h1>
             <button
-              onClick={() => speak(word.word)}
+              type="button"
+              onClick={() => speak(word.word, setSpeaking)}
               aria-label={`Hear ${word.word}`}
-              className="flex size-9 items-center justify-center rounded-full border border-border bg-card transition-colors hover:border-primary/40"
+              className={cn(
+                "flex size-9 items-center justify-center rounded-full border bg-card transition-colors",
+                speaking ? "border-primary text-primary bg-primary/10" : "border-border hover:border-primary/40",
+              )}
             >
               <Volume2 className="size-4" />
             </button>

@@ -6,6 +6,7 @@ export const Route = createFileRoute("/reading")({
   head: () => ({
     meta: [
       { title: "Reading Coach — SpeakCoach" },
+      { name: "robots", content: "noindex, nofollow" },
       {
         name: "description",
         content: "Improve your reading and comprehension skills with SpeakCoach.",

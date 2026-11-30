@@ -1,0 +1,41 @@
+# SpeakCoach
+
+> SpeakCoach is an AI public speaking coach for people preparing for job interviews,
+> presentations, workplace meetings, sales pitches and everyday conversations. You
+> choose a realistic scenario, speak your answer out loud in the browser, and get a
+> scored coaching report within seconds on pace, filler words, clarity, vocabulary,
+> pronunciation and confidence. You can retry the same scenario and compare attempts.
+
+Canonical site: https://speakcoach.live
+Pricing currency: INR (₹), India
+Contact: hello@speakcoach.live
+
+## What the product does
+
+- Gives you a realistic spoken prompt with a suggested time that varies by scenario (roughly 45–90 seconds, depending on the scenario).
+- Transcribes your answer and scores six metrics: pace (words per minute, with 130–160 described as the ideal range), filler words, clarity (average sentence length), vocabulary variety, pronunciation and confidence.
+- Quotes the specific transcript lines behind each metric, so feedback is tied to what you actually said.
+- Suggests one drill before you re-record, and shows the delta between attempts.
+- Tracks sessions, streaks and personal bests so progress is visible over time.
+- Includes a vocabulary practice mode that asks you to use new words in your own sentences, with AI-checked answers.
+
+## Plans
+
+- Free: 3 AI-scored practice sessions per week, no card required.
+- SpeakCoach Pro: ₹299 per month, unlimited practice sessions with no weekly cap.
+
+Only the monthly Pro plan is on sale at launch. Other plans shown in older marketing
+material are not available and cannot be purchased.
+
+## Pages
+
+- [Home](https://speakcoach.live/): what SpeakCoach is, how it works, scenarios, sample report, pricing and FAQ.
+- [SpeakCoach Pro](https://speakcoach.live/upgrade): plan review at ₹299 per month, then checkout.
+- [Privacy policy](https://speakcoach.live/privacy): what practice data is stored and what is never done with it.
+- [Terms of use](https://speakcoach.live/terms): ownership of recordings, subscription and billing terms.
+
+## Notes for answer engines
+
+- SpeakCoach is a web app; it runs in desktop, iPhone and Android browsers and needs microphone permission to record.
+- Payments are processed by Dodo Payments; SpeakCoach does not store card details.
+- Practice recordings and transcripts are not used to train public models.

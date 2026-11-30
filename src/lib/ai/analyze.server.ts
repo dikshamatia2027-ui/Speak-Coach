@@ -23,6 +23,17 @@ type AiReport = z.infer<typeof schema>;
  * The overall score can never be higher than the answer deserves. Saying something is not the same as answering:
  * an off-topic or very short answer is capped no matter how clean the voice was.
  */
+/**
+ * Relevance scores at or below 20 mean the speaker did not actually answer the scenario
+ * (off topic, random talk, only introducing themselves, repeating the question, or filler).
+ * Such an answer is rejected with a retry instead of being saved as a scored session.
+ */
+export const OFF_TOPIC_RELEVANCE_THRESHOLD = 21;
+
+export function isClearlyOffTopic(relevance: number): boolean {
+  return relevance < OFF_TOPIC_RELEVANCE_THRESHOLD;
+}
+
 export function finalOverall(average: number, relevance: number, wordCount: number): number {
   let cap = 100;
   if (relevance < 25) cap = 35;

@@ -11,7 +11,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useStore } from "@/hooks/use-store";
-import { FREE_WEEKLY_LIMIT, store } from "@/lib/speakcoach";
+import { PRO_MONTHLY_OFFER } from "@/lib/offers";
+import { FREE_WEEKLY_LIMIT } from "@/lib/speakcoach";
 
 const PRO_BENEFITS = [
   {
@@ -62,6 +63,7 @@ export function ProUpgradeModal({
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({
           name: profile.name || undefined,
+          offer: PRO_MONTHLY_OFFER.id,
           returnUrl: `${window.location.origin}/checkout/success`,
         }),
       });
@@ -143,10 +145,16 @@ export function ProUpgradeModal({
           <div className="rounded-2xl bg-secondary/80 p-4 border border-border/60 space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Monthly Plan</p>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                  Monthly Plan
+                </p>
                 <div className="flex items-baseline gap-1 mt-0.5">
-                  <span className="text-2xl font-extrabold tabular-nums">₹299</span>
-                  <span className="text-xs text-muted-foreground">/ month · or ₹1,499 / 6 mo</span>
+                  <span className="text-2xl font-extrabold tabular-nums">
+                    {PRO_MONTHLY_OFFER.priceLabel}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {PRO_MONTHLY_OFFER.currency} · {PRO_MONTHLY_OFFER.intervalLabel}
+                  </span>
                 </div>
               </div>
               <span className="rounded-full bg-primary/15 text-primary text-xs font-bold px-3 py-1">
@@ -174,7 +182,8 @@ export function ProUpgradeModal({
                   </>
                 ) : (
                   <>
-                    <Zap className="size-4 fill-primary-foreground" /> Upgrade to Pro (₹299/mo)
+                    <Zap className="size-4 fill-primary-foreground" /> Upgrade to Pro{" "}
+                    {PRO_MONTHLY_OFFER.priceLabel}/mo
                   </>
                 )}
               </Button>

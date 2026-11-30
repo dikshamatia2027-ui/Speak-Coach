@@ -1,25 +1,35 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { Logo } from "@/components/app-shell";
+import { seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/privacy")({
-  head: () => ({
-    meta: [
-      { title: "Privacy — SpeakCoach" },
-      { name: "description", content: "How SpeakCoach handles your practice data." },
-    ],
-  }),
+  head: () =>
+    seoHead({
+      title: "Privacy policy — SpeakCoach",
+      description:
+        "How SpeakCoach handles your practice recordings, transcripts, scores, account details and payments.",
+      path: "/privacy",
+    }),
   component: PrivacyPage,
 });
 
 const SECTIONS = [
   {
     title: "What we store",
-    body: "Your practice sessions — recordings, transcripts and AI-generated scores — are stored to show your progress and history. Your name, goal and preferences are stored to personalise the app.",
+    body: "Your practice sessions — transcripts, AI-generated scores and session metadata — are stored to show your progress and history. Your name, goal and preferences are stored to personalise the app.",
+  },
+  {
+    title: "AI processing",
+    body: "When you record an answer, create a custom scenario, or check a vocabulary sentence, your audio or text is sent securely to our AI provider (Groq) to transcribe and evaluate it. We do not use your practice recordings to train public models.",
+  },
+  {
+    title: "Analytics & cookies",
+    body: "We use Google Analytics and Microsoft Clarity to understand how visitors use SpeakCoach, spot broken flows and improve the product. These tools collect pseudonymous usage and session metrics.",
   },
   {
     title: "What we never do",
-    body: "We do not sell your data, share it with advertisers, or use your practice recordings to train public models.",
+    body: "We do not sell your data or share your personal recordings with advertisers.",
   },
   {
     title: "Payments",
@@ -53,7 +63,7 @@ function PrivacyPage() {
       <main className="mx-auto max-w-3xl px-4 py-14 sm:px-6">
         <span className="text-xs font-semibold tracking-wider text-primary uppercase">Legal</span>
         <h1 className="mt-1.5 text-3xl font-bold tracking-tight">Privacy Policy</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Last updated: October 2026</p>
+        <p className="mt-2 text-sm text-muted-foreground">Last updated: November 2026</p>
 
         <div className="mt-10 space-y-8">
           {SECTIONS.map((s) => (

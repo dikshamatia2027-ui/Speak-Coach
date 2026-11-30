@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   AudioLines,
   BookOpen,
@@ -11,13 +11,14 @@ import {
   Trophy,
   TrendingUp,
 } from "lucide-react";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { AppShell } from "@/components/app-shell";
 import { BadgesPanel } from "@/components/badges-panel";
 import { XpBar } from "@/components/xp-bar";
 import { ScoreRing, Sparkline } from "@/components/score";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/hooks/use-store";
+import { useAuth } from "@/lib/auth";
 import { getDailyChallenge, isChallengeCompleted } from "@/lib/gamification";
 import {
   averageScore,
@@ -35,6 +36,7 @@ export const Route = createFileRoute("/dashboard")({
   head: () => ({
     meta: [
       { title: "Dashboard — SpeakCoach" },
+      { name: "robots", content: "noindex, nofollow" },
       {
         name: "description",
         content: "Track your speaking progress and practice with AI feedback.",
@@ -50,6 +52,8 @@ function formatPracticeTime(totalSeconds: number) {
 }
 
 function Dashboard() {
+  const navigate = useNavigate();
+  const { user, loading, profileReady } = useAuth();
   const { profile, sessions } = useStore();
   const [period, setPeriod] = useState<"week" | "month" | "year">("week");
   const isPro = profile.plan === "pro";
@@ -93,6 +97,24 @@ function Dashboard() {
       return { label, value };
     });
   }, [sessions]);
+
+  // Signed in with no saved profile and no practice history: this account still needs setup.
+  const needsSetup = !!user && profileReady && !profile.onboarded && sessions.length === 0;
+
+  useEffect(() => {
+    if (!needsSetup) return;
+    void navigate({ to: "/onboarding", replace: true });
+  }, [needsSetup, navigate]);
+
+  // Hold the dashboard until auth and the account profile resolve, so returning accounts are not
+  // bounced through onboarding before their saved history arrives.
+  if (loading || (user && (!profileReady || needsSetup))) {
+    return (
+      <AppShell>
+        <p className="py-24 text-center text-sm text-muted-foreground">Loading…</p>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell>
